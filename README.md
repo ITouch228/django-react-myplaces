@@ -37,7 +37,7 @@ docker compose ps
 
 ## Мобильный клиент
 
-В `mobile/` находится автономное приложение Expo / React Native с SQLite. Места, чеки и оценки хранятся на телефоне. Для разработки доступны `make mobile-install` и `make mobile`, для локальной бета-сборки Android доступна команда `make apk`. См. [запуск и проверку на телефоне](docs/mobile.md).
+В `mobile/` находится автономное приложение Expo / React Native с SQLite. Места, чеки и оценки хранятся на телефоне. Для разработки доступны `make mobile-install` и `make mobile`. Для локальной бета-сборки Android используй `make apk` или `make apk-mirror` через Aliyun. См. [запуск и проверку на телефоне](docs/mobile.md).
 
 ## Документация
 

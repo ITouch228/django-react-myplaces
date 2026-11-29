@@ -1,7 +1,7 @@
 .PHONY: help build build-d up down down-v restart logs logs-backend logs-frontend
 .PHONY: migrate makemigrations createsuperuser shell bash-backend bash-frontend
 .PHONY: lint lint-backend lint-frontend lint-fix format check test coverage
-.PHONY: mobile-install mobile mobile-check apk
+.PHONY: mobile-install mobile mobile-check apk apk-mirror
 
 # ========================================
 # DOCKER COMMANDS
@@ -134,12 +134,14 @@ mobile-check:
 	npm --prefix mobile run typecheck
 	npm --prefix mobile test
 
-apk:
+apk-mirror: private APK_GRADLE_ARGS = --init-script ../../scripts/gradle-maven-mirror.init.gradle --refresh-dependencies --no-daemon -Dorg.gradle.internal.http.connectionTimeout=120000 -Dorg.gradle.internal.http.socketTimeout=180000
+
+apk apk-mirror:
 	cd mobile && npx --no-install expo prebuild --platform android --no-install
 ifeq ($(OS),Windows_NT)
-	cd mobile/android && gradlew.bat :app:assembleRelease
+	cd mobile/android && gradlew.bat :app:assembleRelease $(APK_GRADLE_ARGS)
 else
-	cd mobile/android && ./gradlew :app:assembleRelease
+	cd mobile/android && ./gradlew :app:assembleRelease $(APK_GRADLE_ARGS)
 endif
 
 # ========================================
@@ -199,6 +201,7 @@ help:
 	@echo "  mobile           Start Expo Metro on port 7051"
 	@echo "  mobile-check     Check Expo dependencies, TypeScript and SQLite tests"
 	@echo "  apk              Build a local Android beta APK"
+	@echo "  apk-mirror       Build the APK using Aliyun for Gradle Maven dependencies"
 	@echo ""
 	@echo "COVERAGE:"
 	@echo "  coverage         Run test coverage"

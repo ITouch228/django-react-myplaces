@@ -1,0 +1,60 @@
+// Opt-in for MyPlaces "make apk-mirror". This is not installed globally.
+// All remote Maven repositories are routed through Aliyun for this build.
+// Preserve local/file repositories from React Native and Expo.
+import org.gradle.api.artifacts.repositories.MavenArtifactRepository
+import java.util.Locale
+
+def mirrors = [
+    public : new URI('https://maven.aliyun.com/repository/public'),
+    google : new URI('https://maven.aliyun.com/repository/google'),
+    plugins: new URI('https://maven.aliyun.com/repository/gradle-plugin')
+]
+
+def useAliyun = { repositories ->
+    repositories.withType(MavenArtifactRepository).configureEach { repo ->
+        def source = repo.url
+        if (source == null) return
+        def protocol = source.scheme?.toLowerCase(Locale.ROOT)
+        if (protocol == 'file') return // Expo / React Native local Maven artifacts
+        if (protocol != 'https' && protocol != 'http') {
+            throw new GradleException("[APK mirror] Unsupported Maven repository: ${source}")
+        }
+        def host = source.host?.toLowerCase(Locale.ROOT) ?: ''
+        if (host in ['localhost', '127.0.0.1', '::1']) return
+        if (host == 'maven.aliyun.com') return
+
+        def target
+        if (host in ['dl.google.com', 'maven.google.com']) {
+            target = mirrors.google
+        } else if (host in ['plugins.gradle.org', 'plugins-artifacts.gradle.org']) {
+            target = mirrors.plugins
+        } else {
+            // Maven Central and any other remote Maven declarations must not
+            // silently fall back to a non-Aliyun network endpoint.
+            target = mirrors.public
+        }
+        logger.lifecycle("[APK mirror] ${source} -> ${target}")
+        repo.url = target
+    }
+}
+
+// Gradle resolves plugins, settings plugins, project dependencies and
+// buildscript classpaths in different repository containers. Register on all
+// of them, including repositories added later by Expo / Android plugins.
+gradle.beforeSettings { settings ->
+    useAliyun(settings.buildscript.repositories)
+    useAliyun(settings.pluginManagement.repositories)
+}
+gradle.settingsEvaluated { settings ->
+    useAliyun(settings.buildscript.repositories)
+    useAliyun(settings.pluginManagement.repositories)
+    useAliyun(settings.dependencyResolutionManagement.repositories)
+}
+gradle.beforeProject { project ->
+    useAliyun(project.buildscript.repositories)
+    useAliyun(project.repositories)
+}
+gradle.afterProject { project ->
+    useAliyun(project.buildscript.repositories)
+    useAliyun(project.repositories)
+}

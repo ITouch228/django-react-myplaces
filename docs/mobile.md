@@ -20,7 +20,11 @@ npm start
 
 ## Android APK
 
-Для локальной бета-сборки установи Android SDK через Android Studio и настрой Java и Android SDK для Gradle. Из корня выполни `make mobile-install`, затем `make apk`. Для сборки без Make:
+Для локальной бета-сборки установи Android SDK через Android Studio и настрой Java и Android SDK для Gradle. Из корня выполни `make mobile-install`, затем `make apk`.
+
+При тайм-аутах Gradle выполни `make apk-mirror`. Эта команда использует Aliyun для удалённых Maven-зависимостей Gradle, включая Google Maven и Gradle Plugin Portal. Локальные репозитории Expo и React Native сохраняются. Gradle Wrapper, npm и Android SDK скачиваются отдельно.
+
+Для стандартной сборки без Make:
 
 === "Windows PowerShell"
 
