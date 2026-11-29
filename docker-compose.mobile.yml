@@ -8,6 +8,7 @@ services:
     stdin_open: true
     tty: true
     environment:
+      EXPO_UNSTABLE_BONJOUR: "0"
       REACT_NATIVE_PACKAGER_HOSTNAME: ${EXPO_LAN_IP:-127.0.0.1}
       EXPO_PACKAGER_PROXY_URL: "http://${EXPO_LAN_IP:-127.0.0.1}:7051"
     volumes:
