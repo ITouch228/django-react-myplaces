@@ -1,16 +1,18 @@
 import { useCallback } from 'react';
 import { ActivityIndicator, Alert, Text, View } from 'react-native';
+import { hasCoordinates } from '../components/PlacesMap';
 import { Button, colors, ErrorText, layout, Page } from '../components/ui';
 import { formatPrice, type Check, type PlaceSummary } from '../domain/places';
 import { deleteCheck, deletePlace, listChecks } from '../storage/placesRepository';
 import { useRead } from './useRead';
 import { useSave } from './useSave';
 
-export default function PlaceScreen({ place, onEdit, onCheck, onDeleted }: {
+export default function PlaceScreen({ place, onEdit, onCheck, onDeleted, onShowMap }: {
   place: PlaceSummary;
   onEdit: () => void;
   onCheck: (check?: Check) => void;
   onDeleted: () => void;
+  onShowMap: () => void;
 }) {
   const load = useCallback(() => listChecks(place.id), [place.id]);
   const { data: checks, failed, reload } = useRead(load);
@@ -46,14 +48,14 @@ export default function PlaceScreen({ place, onEdit, onCheck, onDeleted }: {
 
   return (
     <Page>
-      <Text accessibilityRole="header" style={layout.title}>{place.name}</Text>
-      {!!place.address && <Text style={layout.text}>{place.address}</Text>}
-      {place.latitude !== null && place.longitude !== null && (
-        <Text style={layout.muted}>Координаты: {place.latitude}, {place.longitude}</Text>
-      )}
-      <View style={layout.row}>
-        <Button label="Редактировать место" variant="secondary" onPress={onEdit} disabled={busy} />
-        <Button label="Удалить место" variant="danger" onPress={confirmPlaceDeletion} disabled={busy} />
+      <View style={layout.card}>
+        <Text accessibilityRole="header" style={layout.title}>{place.name}</Text>
+        {!!place.address && <Text style={layout.text}>{place.address}</Text>}
+        <View style={layout.row}>
+          {hasCoordinates(place) && <Button label="На карте" variant="secondary" onPress={onShowMap} />}
+          <Button label="Редактировать" variant="secondary" onPress={onEdit} disabled={busy} />
+          <Button label="Удалить место" variant="danger" onPress={confirmPlaceDeletion} disabled={busy} />
+        </View>
       </View>
       {error && <ErrorText message={error} />}
       <Text accessibilityRole="header" style={layout.heading}>Чеки</Text>

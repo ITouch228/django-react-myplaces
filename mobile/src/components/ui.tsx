@@ -5,13 +5,13 @@ import {
 } from 'react-native';
 
 export const colors = {
-  background: '#F2F5F1',
+  background: '#F5F8FF',
   surface: '#FFFFFF',
-  ink: '#162D25',
-  muted: '#4B665C',
-  accent: '#235E49',
-  tint: '#E2EFE8',
-  border: '#C9D8CF',
+  ink: '#203455',
+  muted: '#536582',
+  accent: '#4263EB',
+  tint: '#EDF2FF',
+  border: '#DCE5F2',
   danger: '#A12932',
 };
 
@@ -31,7 +31,7 @@ export function Page({ children }: PropsWithChildren) {
 export function Button({ label, onPress, variant = 'primary', disabled = false }: {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'danger';
+  variant?: 'primary' | 'secondary' | 'danger' | 'surface';
   disabled?: boolean;
 }) {
   return (
@@ -41,6 +41,7 @@ export function Button({ label, onPress, variant = 'primary', disabled = false }
       onPress={onPress}
       style={({ pressed }) => [
         styles.button, variant === 'primary' ? styles.primary : styles.secondary,
+        variant === 'surface' && styles.surface,
         (pressed || disabled) && styles.dimmed,
       ]}
     >
@@ -89,6 +90,7 @@ const styles = StyleSheet.create({
   button: { borderRadius: 12, minHeight: 46, paddingHorizontal: 15, paddingVertical: 12, justifyContent: 'center' },
   primary: { backgroundColor: colors.accent },
   secondary: { backgroundColor: colors.tint },
+  surface: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, elevation: 2 },
   buttonText: { color: colors.accent, fontSize: 15, fontWeight: '700', textAlign: 'center' },
   primaryText: { color: '#FFFFFF' },
   dimmed: { opacity: 0.55 },
