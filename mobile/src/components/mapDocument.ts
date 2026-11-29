@@ -1,4 +1,4 @@
-import { leafletLicense, leafletScript, leafletStyle } from '../generated/leaflet';
+import { leafletLicense, leafletScript, leafletStyle } from '../../node_modules/.cache/myplaces/leaflet';
 
 export const mapDocument = `<!doctype html>
 <html lang="ru">

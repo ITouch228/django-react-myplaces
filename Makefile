@@ -1,7 +1,7 @@
 .PHONY: help build build-d up down down-v restart logs logs-backend logs-frontend
 .PHONY: migrate makemigrations createsuperuser shell bash-backend bash-frontend
 .PHONY: lint lint-backend lint-frontend lint-fix format check test coverage
-.PHONY: mobile-install mobile mobile-check apk apk-mirror
+.PHONY: up-mobile logs-mobile mobile-install mobile mobile-check apk apk-mirror
 
 # ========================================
 # DOCKER COMMANDS
@@ -123,6 +123,12 @@ coverage-backend:
 
 # Expo development and local Android beta
 
+up-mobile:
+	docker compose -f docker-compose.mobile.yml up -d --build mobile
+
+logs-mobile:
+	docker compose -f docker-compose.mobile.yml logs -f mobile
+
 mobile-install:
 	npm --prefix mobile ci --no-audit --no-fund
 
@@ -206,6 +212,8 @@ help:
 	@echo "MOBILE:"
 	@echo "  mobile-install   Install mobile dependencies"
 	@echo "  mobile           Start Expo Metro on port 7051"
+	@echo "  up-mobile        Build and start Expo Metro in Docker"
+	@echo "  logs-mobile      Show the Expo Metro logs in Docker"
 	@echo "  mobile-check     Check Expo dependencies, TypeScript and SQLite tests"
 	@echo "  apk              Build a local Android beta APK"
 	@echo "  apk-mirror       Build the APK using Aliyun for Gradle Maven dependencies"

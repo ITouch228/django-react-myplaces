@@ -1,0 +1,14 @@
+FROM node:22-bookworm-slim
+
+WORKDIR /app
+ENV NODE_ENV=development \
+    EXPO_NO_TELEMETRY=1
+
+COPY package.json package-lock.json ./
+COPY scripts/bundle-map.cjs ./scripts/
+RUN npm ci --no-audit --no-fund \
+    && sha256sum package-lock.json > node_modules/.expo-package-lock.sha256
+
+COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/expo-entrypoint
+ENTRYPOINT ["/usr/local/bin/expo-entrypoint"]
+CMD ["npm", "start"]

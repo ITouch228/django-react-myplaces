@@ -1,3 +1,6 @@
+include:
+  - docker-compose.mobile.yml
+
 services:
   backend:
     build:

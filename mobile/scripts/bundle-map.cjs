@@ -1,7 +1,7 @@
 const { mkdirSync, readFileSync, writeFileSync } = require('node:fs');
 const { join } = require('node:path');
 
-const output = join(__dirname, '../src/generated');
+const output = join(__dirname, '../node_modules/.cache/myplaces');
 mkdirSync(output, { recursive: true });
 
 // Keep the map runtime available even when the tile server is unreachable.
