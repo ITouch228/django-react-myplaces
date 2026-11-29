@@ -134,14 +134,18 @@ mobile-check:
 	npm --prefix mobile run typecheck
 	npm --prefix mobile test
 
-apk-mirror: APK_GRADLE_ARGS = --init-script ../../scripts/gradle-maven-mirror.init.gradle --refresh-dependencies --no-daemon -Dorg.gradle.internal.http.connectionTimeout=120000 -Dorg.gradle.internal.http.socketTimeout=180000
+ifeq ($(OS),Windows_NT)
+apk-mirror: APK_BUILD_ARGS = -Mirror
+else
+apk-mirror: APK_BUILD_ARGS = --init-script ../../scripts/gradle-maven-mirror.init.gradle --refresh-dependencies --no-daemon -Dorg.gradle.internal.http.connectionTimeout=120000 -Dorg.gradle.internal.http.socketTimeout=180000
+endif
 
 apk apk-mirror:
 	cd mobile && npx --no-install expo prebuild --platform android --no-install
 ifeq ($(OS),Windows_NT)
-	cd mobile/android && gradlew.bat :app:assembleRelease $(APK_GRADLE_ARGS)
+	powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/build-android.ps1 $(APK_BUILD_ARGS)
 else
-	cd mobile/android && ./gradlew :app:assembleRelease $(APK_GRADLE_ARGS)
+	cd mobile/android && ./gradlew :app:assembleRelease $(APK_BUILD_ARGS)
 endif
 
 # ========================================

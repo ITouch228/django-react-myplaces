@@ -24,6 +24,8 @@ npm start
 
 При тайм-аутах Gradle выполни `make apk-mirror`. Эта команда использует Aliyun для удалённых Maven-зависимостей Gradle, включая Google Maven и Gradle Plugin Portal. Локальные репозитории Expo и React Native сохраняются. Gradle Wrapper, npm и Android SDK скачиваются отдельно.
 
+На Windows обе цели Make используют `sdk.dir` из `mobile/android/local.properties`, если он задан. Иначе они ищут SDK по `ANDROID_HOME`, `ANDROID_SDK_ROOT` и по стандартному пути `%LOCALAPPDATA%\Android\Sdk`. Для нестандартного пути скопируй **Android SDK Location** из SDK Manager и перед сборкой задай его в PowerShell, например `$env:ANDROID_HOME = 'D:\Android\Sdk'`.
+
 Для стандартной сборки без Make:
 
 === "Windows PowerShell"
@@ -32,8 +34,8 @@ npm start
     cd mobile
     npm ci
     npx expo prebuild --platform android --no-install
-    cd android
-    .\gradlew.bat :app:assembleRelease
+    cd ..
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/build-android.ps1
     ```
 
 === "Linux Bash"
