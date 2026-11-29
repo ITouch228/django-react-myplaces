@@ -19,7 +19,7 @@ make logs-mobile
 
 Открой QR-код в Expo Go. Если терминал не отображает QR, введи адрес `exp://<IP-компьютера>:7051` вручную. Подключи телефон к той же сети. При необходимости разреши входящий TCP-порт `7051` для частной сети Windows.
 
-`make up-mobile` использует `docker-compose.mobile.yml`, поэтому для Expo достаточно Docker Compose и файла `.env` с адресом для телефона. Для остановки выполни `docker compose -f docker-compose.mobile.yml stop mobile`. При настроенном веб-стеке можно запустить все сервисы одной командой `docker compose --profile mobile up -d --build`.
+`make up-mobile` использует `docker-compose.mobile.yml`, поэтому для Expo достаточно Docker Compose и файла `.env` с адресом для телефона. Для остановки выполни `docker compose -f docker-compose.mobile.yml --profile mobile stop mobile`. При настроенном веб-стеке можно запустить все сервисы одной командой `docker compose --profile mobile up -d --build`.
 
 ### Запуск на компьютере
 

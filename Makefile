@@ -124,10 +124,10 @@ coverage-backend:
 # Expo development and local Android beta
 
 up-mobile:
-	docker compose -f docker-compose.mobile.yml up -d --build mobile
+	docker compose -f docker-compose.mobile.yml --profile mobile up -d --build mobile
 
 logs-mobile:
-	docker compose -f docker-compose.mobile.yml logs -f mobile
+	docker compose -f docker-compose.mobile.yml --profile mobile logs -f mobile
 
 mobile-install:
 	npm --prefix mobile ci --no-audit --no-fund
