@@ -26,6 +26,10 @@ npm start
 
 На Windows обе цели Make используют `sdk.dir` из `mobile/android/local.properties`, если он задан. Иначе они ищут SDK по `ANDROID_HOME`, `ANDROID_SDK_ROOT` и по стандартному пути `%LOCALAPPDATA%\Android\Sdk`. Для нестандартного пути скопируй **Android SDK Location** из SDK Manager и перед сборкой задай его в PowerShell, например `$env:ANDROID_HOME = 'D:\Android\Sdk'`.
 
+Для длинных путей включи [поддержку в Windows](https://docs.expo.dev/troubleshooting/windows-long-paths/#enable-long-paths-in-windows) и установи **CMake 3.31.6** через **Android Studio > SDK Manager > SDK Tools > Show Package Details**. Обе цели Make автоматически выбирают установленный CMake с Ninja 1.12 или новее в том же SDK и выводят версии перед запуском Gradle.
+
+Если предыдущая сборка завершилась ошибкой `Filename longer than 260 characters`, один раз удали каталоги `mobile/android/app/.cxx` и `mobile/android/app/build`, затем повтори сборку.
+
 Для стандартной сборки без Make:
 
 === "Windows PowerShell"
