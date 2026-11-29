@@ -146,6 +146,9 @@ ifeq ($(OS),Windows_NT)
 	powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/build-android.ps1 $(APK_BUILD_ARGS)
 else
 	cd mobile/android && ./gradlew :app:assembleRelease $(APK_BUILD_ARGS)
+	mkdir -p dist/apk
+	cp mobile/android/app/build/outputs/apk/release/app-release.apk dist/apk/MyPlaces.apk
+	@echo "APK: dist/apk/MyPlaces.apk"
 endif
 
 # ========================================

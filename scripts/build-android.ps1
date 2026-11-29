@@ -74,8 +74,17 @@ if ($Mirror) {
 Push-Location -LiteralPath $android
 try {
     & ./gradlew.bat @gradleArgs
-    exit $LASTEXITCODE
+    if ($LASTEXITCODE -ne 0) {
+        exit $LASTEXITCODE
+    }
 }
 finally {
     Pop-Location
 }
+
+$source = Join-Path $android 'app/build/outputs/apk/release/app-release.apk'
+$outputDir = Join-Path $PSScriptRoot '../dist/apk'
+$target = Join-Path $outputDir 'MyPlaces.apk'
+New-Item -ItemType Directory -Force -Path $outputDir | Out-Null
+Copy-Item -LiteralPath $source -Destination $target -Force
+Write-Host "APK: $((Get-Item -LiteralPath $target).FullName)"

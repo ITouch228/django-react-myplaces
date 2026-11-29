@@ -52,7 +52,9 @@ npm start
     ./gradlew :app:assembleRelease
     ```
 
-Файл находится в `mobile/android/app/build/outputs/apk/release/app-release.apk`. Сборка использует тестовую подпись из шаблона Expo и подходит для локальной установки. Для проверки автономности используй установленный APK с включённым авиарежимом и выключенным Wi-Fi. В Expo Go приложение загружается через Metro.
+После успешного `make apk` или `make apk-mirror` готовый файл находится в `dist/apk/MyPlaces.apk` от корня проекта. Каждая успешная сборка заменяет этот файл. При прямом запуске `./gradlew :app:assembleRelease` файл остаётся в `mobile/android/app/build/outputs/apk/release/app-release.apk`.
+
+Сборка использует тестовую подпись из шаблона Expo и подходит для локальной установки. Для проверки автономности используй установленный APK с включённым авиарежимом и выключенным Wi-Fi. В Expo Go приложение загружается через Metro.
 
 ## Проверка перед merge { #mobile-qa }
 
