@@ -134,7 +134,7 @@ mobile-check:
 	npm --prefix mobile run typecheck
 	npm --prefix mobile test
 
-apk-mirror: private APK_GRADLE_ARGS = --init-script ../../scripts/gradle-maven-mirror.init.gradle --refresh-dependencies --no-daemon -Dorg.gradle.internal.http.connectionTimeout=120000 -Dorg.gradle.internal.http.socketTimeout=180000
+apk-mirror: APK_GRADLE_ARGS = --init-script ../../scripts/gradle-maven-mirror.init.gradle --refresh-dependencies --no-daemon -Dorg.gradle.internal.http.connectionTimeout=120000 -Dorg.gradle.internal.http.socketTimeout=180000
 
 apk apk-mirror:
 	cd mobile && npx --no-install expo prebuild --platform android --no-install
