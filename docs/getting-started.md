@@ -15,10 +15,12 @@
 ## Windows (PowerShell)
 
 ```powershell
+Copy-Item .env.example .env
 Copy-Item backend/.env.example backend/.env
 Copy-Item frontend/.env.example frontend/.env
 # Замените SECRET_KEY в backend/.env на случайный секрет.
 # Проверьте VITE_API_URL=http://localhost:8072
+# Для Expo Go на телефоне укажи IPv4 ПК в EXPO_LAN_IP в корневом .env.
 docker compose up -d --build
 docker compose ps
 docker compose logs --tail=100 backend
@@ -27,10 +29,12 @@ docker compose logs --tail=100 backend
 ## Linux (Bash)
 
 ```bash
+cp .env.example .env
 cp backend/.env.example backend/.env
 cp frontend/.env.example frontend/.env
 # Замените SECRET_KEY в backend/.env на случайный секрет.
 # Проверьте VITE_API_URL=http://localhost:8072
+# Для Expo Go на телефоне укажи IPv4 ПК в EXPO_LAN_IP в корневом .env.
 docker compose up -d --build
 docker compose ps
 docker compose logs --tail=100 backend
