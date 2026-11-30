@@ -60,7 +60,7 @@ nav:
       - Мобильный клиент: mobile.md
   - Архитектура:
       - Устройство системы: architecture.md
-      - Offline-first мобильный клиент (предложение): mobile-first-proposal.md
+      - Мобильная архитектура и синхронизация: mobile-first-proposal.md
       - HTTP API: api.md
   - Разработчику:
       - Тестирование: testing.md
