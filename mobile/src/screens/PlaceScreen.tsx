@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { ActivityIndicator, Alert, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
 import { hasCoordinates } from '../components/PlacesMap';
 import { Button, colors, ErrorText, layout, Page } from '../components/ui';
 import { formatPrice, type Check, type PlaceSummary } from '../domain/places';
@@ -48,18 +48,24 @@ export default function PlaceScreen({ place, onEdit, onCheck, onDeleted, onShowM
 
   return (
     <Page>
-      <View style={layout.card}>
-        <Text accessibilityRole="header" style={layout.title}>{place.name}</Text>
-        {!!place.address && <Text style={layout.text}>{place.address}</Text>}
+      <View style={[layout.card, styles.hero]}>
+        <View style={styles.heroRow}>
+          <View style={styles.pin}><Text style={styles.pinText}>⌖</Text></View>
+          <View style={styles.placeText}>
+            <Text accessibilityRole="header" style={layout.title}>{place.name}</Text>
+            {!!place.address && <Text style={layout.muted}>{place.address}</Text>}
+          </View>
+        </View>
         <View style={layout.row}>
           {hasCoordinates(place) && <Button label="На карте" variant="secondary" onPress={onShowMap} />}
           <Button label="Редактировать" variant="secondary" onPress={onEdit} disabled={busy} />
-          <Button label="Удалить место" variant="danger" onPress={confirmPlaceDeletion} disabled={busy} />
         </View>
       </View>
       {error && <ErrorText message={error} />}
-      <Text accessibilityRole="header" style={layout.heading}>Чеки</Text>
-      <Button label="Добавить чек" onPress={() => onCheck()} disabled={busy} />
+      <View style={styles.checksHeader}>
+        <Text accessibilityRole="header" style={layout.heading}>Чеки{checks ? ` (${checks.length})` : ''}</Text>
+        <Button label="+ Добавить чек" onPress={() => onCheck()} disabled={busy} />
+      </View>
       {failed && (
         <>
           <ErrorText message="Не удалось открыть чеки." />
@@ -72,7 +78,10 @@ export default function PlaceScreen({ place, onEdit, onCheck, onDeleted, onShowM
         const total = check.items.reduce((sum, item) => sum + item.priceKopecks, 0);
         return (
           <View key={check.id} style={layout.card}>
-            <Text style={layout.heading}>{check.visitedAt.split('-').reverse().join('.')}</Text>
+            <View style={styles.checksHeader}>
+              <Text style={layout.heading}>{check.visitedAt.split('-').reverse().join('.')}</Text>
+              <Text style={styles.total}>{formatPrice(total)}</Text>
+            </View>
             {!!check.comment && <Text style={layout.text}>{check.comment}</Text>}
             {check.items.map((item) => (
               <Text key={item.id} style={layout.text}>
@@ -80,7 +89,6 @@ export default function PlaceScreen({ place, onEdit, onCheck, onDeleted, onShowM
                 {item.rating !== null && `  ·  ${item.rating} из 5`}
               </Text>
             ))}
-            <Text style={layout.heading}>Итого {formatPrice(total)}</Text>
             <View style={layout.row}>
               <Button label="Редактировать чек" variant="secondary" onPress={() => onCheck(check)} disabled={busy} />
               <Button label="Удалить чек" variant="danger" onPress={() => confirmCheckDeletion(check)} disabled={busy} />
@@ -88,6 +96,22 @@ export default function PlaceScreen({ place, onEdit, onCheck, onDeleted, onShowM
           </View>
         );
       })}
+      <Button label="Удалить место" variant="danger" onPress={confirmPlaceDeletion} disabled={busy} />
     </Page>
   );
 }
+
+const styles = StyleSheet.create({
+  hero: { padding: 18, gap: 15 },
+  heroRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  pin: {
+    width: 42, height: 42, borderRadius: 13, backgroundColor: colors.tint,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  pinText: { color: colors.accent, fontSize: 24 },
+  placeText: { flex: 1, gap: 4 },
+  checksHeader: {
+    flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8,
+  },
+  total: { color: colors.accent, fontSize: 16, fontWeight: '800' },
+});

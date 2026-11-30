@@ -27,12 +27,13 @@ type Props = {
   onBackground: () => void;
   onTiles: (available: boolean) => void;
   onReady: (ready: boolean) => void;
+  reducedMotion: boolean;
 };
 
 const source = { html: mapDocument };
 
 export const PlacesMap = forwardRef<MapControls, Props>(function PlacesMap({
-  places, selectedId, initialViewport, onViewport, onPoint, onSelect, onBackground, onTiles, onReady,
+  places, selectedId, initialViewport, onViewport, onPoint, onSelect, onBackground, onTiles, onReady, reducedMotion,
 }, ref) {
   const webView = useRef<WebView<object>>(null);
   const [ready, setReady] = useState(false);
@@ -44,8 +45,8 @@ export const PlacesMap = forwardRef<MapControls, Props>(function PlacesMap({
   }
 
   useImperativeHandle(ref, () => ({
-    focus: ({ latitude, longitude }, location) => command('focus', { latitude, longitude, location }),
-    zoom: (delta) => command('zoom', delta),
+    focus: ({ latitude, longitude }, location) => command('focus', { latitude, longitude, location, animate: !reducedMotion }),
+    zoom: (delta) => command('zoom', { delta, animate: !reducedMotion }),
     pick: () => command('pick'),
     retry: () => {
       if (ready) command('retry');

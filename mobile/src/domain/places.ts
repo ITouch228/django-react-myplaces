@@ -75,3 +75,24 @@ export function isVisitDate(value: string): boolean {
   const date = new Date(`${value}T00:00:00Z`);
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
+
+type GeocodedAddress = {
+  street: string | null;
+  streetNumber: string | null;
+  city: string | null;
+  subregion: string | null;
+  region: string | null;
+  formattedAddress: string | null;
+  name: string | null;
+};
+
+export function formatGeocodedAddress(address: GeocodedAddress): string {
+  const street = address.street?.trim();
+  const number = address.streetNumber?.trim();
+  const city = address.city?.trim() || address.subregion?.trim() || address.region?.trim();
+  if (street) {
+    const streetLine = number ? `${street}, ${number}` : street;
+    return city && city !== street ? `${streetLine}, ${city}` : streetLine;
+  }
+  return address.formattedAddress?.trim() || address.name?.trim() || city || '';
+}

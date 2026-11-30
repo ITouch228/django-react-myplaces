@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isVisitDate, parseCoordinates, parsePrice, priceInput } from '../src/domain/places.ts';
+import { formatGeocodedAddress, isVisitDate, parseCoordinates, parsePrice, priceInput } from '../src/domain/places.ts';
 
 test('stores prices as exact integer kopecks and supports both decimal separators', () => {
   assert.equal(parsePrice('0,10') + parsePrice('0.20'), 30);
@@ -26,4 +26,21 @@ test('coordinates may be omitted or supplied as a pair within bounds', () => {
   for (const pair of [['', '0'], ['90.01', '0'], ['0', '-180.01'], ['0', '0x12']]) {
     assert.throws(() => parseCoordinates(...pair));
   }
+});
+
+test('formats a complete or partial reverse-geocoded address without empty parts', () => {
+  const unknown = {
+    street: null, streetNumber: null, city: null, subregion: null,
+    region: null, formattedAddress: null, name: null,
+  };
+  assert.equal(formatGeocodedAddress({
+    ...unknown, street: ' Тверская улица ', streetNumber: '12', city: 'Москва',
+  }), 'Тверская улица, 12, Москва');
+  assert.equal(formatGeocodedAddress({
+    ...unknown, street: 'улица Ленина', region: 'Московская область', subregion: 'Солнечногорск',
+  }), 'улица Ленина, Солнечногорск');
+  assert.equal(formatGeocodedAddress({
+    ...unknown, formattedAddress: '  Москва, Тверская улица, 12  ', name: '12',
+  }), 'Москва, Тверская улица, 12');
+  assert.equal(formatGeocodedAddress(unknown), '');
 });
