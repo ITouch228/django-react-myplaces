@@ -32,7 +32,7 @@ docker compose ps
 | Django API | http://localhost:8072/api/ |
 | Django Admin | http://localhost:8072/admin/ |
 | Документация | http://localhost:8073 |
-| Expo Metro | http://127.0.0.1:7051 по умолчанию |
+| Expo Metro | http://127.0.0.1:8074 по умолчанию |
 
 Используются отдельные порты, совместимые с запуском MyFiles/MyInventory на том же ПК. Файл `frontend/.env`, если был создан ранее, необходимо привести к `VITE_API_URL=http://localhost:8072`. CORS для backend должен разрешать frontend на 8071.
 

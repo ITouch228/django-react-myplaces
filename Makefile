@@ -213,7 +213,7 @@ help:
 	@echo ""
 	@echo "MOBILE:"
 	@echo "  mobile-install   Install mobile dependencies"
-	@echo "  mobile           Start Expo Metro on port 7051"
+	@echo "  mobile           Start Expo Metro on port 8074"
 	@echo "  up-mobile        Build and start only Expo Metro in Docker"
 	@echo "  logs-mobile      Show the Expo Metro logs in Docker"
 	@echo "  mobile-check     Check Expo dependencies, TypeScript and SQLite tests"
