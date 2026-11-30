@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, BackHandler, FlatList, Pressable, StyleSheet, Text, View,
+  ActivityIndicator, BackHandler, FlatList, Keyboard, Pressable, StyleSheet, Text, View,
 } from 'react-native';
 import * as Location from 'expo-location';
+import { BottomSheet, ScreenEntrance } from '../components/motion';
 import { Button, colors, ErrorText, Field, layout } from '../components/ui';
 import {
   hasCoordinates, PlacesMap, type Coordinates, type MapControls, type MapViewport,
@@ -19,10 +20,14 @@ type Props = {
   onQuery: (query: string) => void;
   initialViewport?: MapViewport;
   onViewport: (viewport: MapViewport) => void;
+  selectedId: string | null;
+  onSelect: (id: string | null) => void;
+  reducedMotion: boolean;
 };
 
 export default function PlacesScreen({
   onAdd, onOpen, onCheck, query, onQuery, initialViewport, onViewport,
+  selectedId, onSelect, reducedMotion,
 }: Props) {
   const { data, failed, reload } = useRead(listPlaces);
   const map = useRef<MapControls>(null);
@@ -30,12 +35,11 @@ export default function PlacesScreen({
   const active = useRef(true);
   const [listOpen, setListOpen] = useState(false);
   const [picking, setPicking] = useState(false);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mapReady, setMapReady] = useState(false);
   const [tilesAvailable, setTilesAvailable] = useState<boolean>();
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState<string>();
-  const selected = data?.find((place) => place.id === selectedId);
+  const selected = data?.find((place) => place.id === selectedId && hasCoordinates(place));
   const term = query.trim().toLocaleLowerCase('ru-RU');
   const places = data?.filter((place) => [place.name, place.address]
     .some((value) => value.toLocaleLowerCase('ru-RU').includes(term)));
@@ -47,14 +51,14 @@ export default function PlacesScreen({
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (listOpen) setListOpen(false);
+      if (listOpen) closeList();
       else if (picking) setPicking(false);
-      else if (selectedId) setSelectedId(null);
+      else if (selected) onSelect(null);
       else return false;
       return true;
     });
     return () => subscription.remove();
-  }, [listOpen, picking, selectedId]);
+  }, [listOpen, picking, selected, onSelect]);
 
   async function locate() {
     setLocationError(undefined);
@@ -68,7 +72,7 @@ export default function PlacesScreen({
       const position = await Location.getLastKnownPositionAsync({ maxAge: 60_000, requiredAccuracy: 100 })
         ?? await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       if (!active.current) return;
-      setSelectedId(null);
+      onSelect(null);
       map.current?.focus(position.coords, true);
     } catch {
       if (active.current) setLocationError('Не удалось определить местоположение. Проверь GPS и повтори.');
@@ -77,31 +81,36 @@ export default function PlacesScreen({
     }
   }
 
-  function startPicking() {
+  function closeList() {
+    Keyboard.dismiss();
     setListOpen(false);
-    setSelectedId(null);
+  }
+
+  function startPicking() {
+    closeList();
+    onSelect(null);
     setPicking(true);
   }
 
   function selectPlace(place: PlaceSummary) {
+    closeList();
     if (!hasCoordinates(place)) {
+      onSelect(null);
       onOpen(place);
       return;
     }
-    setListOpen(false);
-    setSelectedId(place.id);
+    onSelect(place.id);
     map.current?.focus(place);
   }
 
-  const closeList = () => setListOpen(false);
-
   return (
     <View style={styles.screen}>
-      <View style={[styles.mapFrame, listOpen && styles.mapWithList]}>
+      <View style={styles.mapFrame} accessible={false} accessibilityElementsHidden={listOpen}
+        importantForAccessibility={listOpen ? 'no-hide-descendants' : 'auto'}>
         <PlacesMap ref={map} places={data ?? (failed ? [] : undefined)} selectedId={selectedId}
-          initialViewport={start.current} onViewport={onViewport}
-          onSelect={(id) => { if (!picking && !listOpen) setSelectedId(id); }}
-          onBackground={() => setSelectedId(null)}
+          initialViewport={start.current} onViewport={onViewport} reducedMotion={reducedMotion}
+          onSelect={(id) => { if (!picking && !listOpen) onSelect(id); }}
+          onBackground={() => onSelect(null)}
           onPoint={(point) => { if (picking) onAdd(point); }}
           onTiles={setTilesAvailable} onReady={setMapReady} />
         {!listOpen && (
@@ -150,70 +159,33 @@ export default function PlacesScreen({
           </View>
         )}
         {!listOpen && !picking && selected && (
-          <View style={[layout.card, styles.preview]}>
-            <View style={styles.sectionHeader}>
-              <View style={styles.placeText}>
-                <Text accessibilityRole="header" numberOfLines={2} style={layout.heading}>{selected.name}</Text>
-                {!!selected.address && <Text numberOfLines={2} style={layout.muted}>{selected.address}</Text>}
+          <View style={styles.preview}>
+            <ScreenEntrance key={selected.id} reduced={reducedMotion}>
+              <View style={[layout.card, styles.previewCard]}>
+                <View style={styles.sectionHeader}>
+                  <View style={styles.pinBadge}><Text style={styles.pinLabel}>⌖</Text></View>
+                  <View style={styles.placeText}>
+                    <Text accessibilityRole="header" numberOfLines={2} style={layout.heading}>{selected.name}</Text>
+                    {!!selected.address && <Text numberOfLines={2} style={layout.muted}>{selected.address}</Text>}
+                  </View>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Закрыть карточку"
+                    onPress={() => onSelect(null)} style={styles.dismiss}>
+                    <Text style={styles.closeText}>×</Text>
+                  </Pressable>
+                </View>
+                <View style={layout.row}>
+                  <Button label="Подробнее" variant="secondary" onPress={() => onOpen(selected)} />
+                  <Button label="+ Чек" onPress={() => onCheck(selected)} />
+                </View>
               </View>
-              <Pressable accessibilityRole="button" accessibilityLabel="Закрыть карточку"
-                onPress={() => setSelectedId(null)} style={styles.dismiss}>
-                <Text style={styles.closeText}>×</Text>
-              </Pressable>
-            </View>
-            <View style={layout.row}>
-              <Button label="Подробнее" variant="secondary" onPress={() => onOpen(selected)} />
-              <Button label="+ Чек" onPress={() => onCheck(selected)} />
-            </View>
+            </ScreenEntrance>
           </View>
         )}
       </View>
 
-      {listOpen ? (
-        <View style={styles.sheet}>
-          <View style={styles.sectionHeader}>
-            <Text accessibilityRole="header" style={layout.heading}>Мои места</Text>
-            <Button label="К карте" variant="secondary" onPress={closeList} />
-          </View>
-          {Boolean(data?.length) && (
-            <Field label="Поиск по местам" placeholder="Название или адрес" value={query}
-              onChangeText={onQuery} returnKeyType="search" />
-          )}
-          {failed && (
-            <>
-              <ErrorText message="Не удалось открыть список мест." />
-              <Button variant="secondary" label="Повторить" onPress={reload} />
-            </>
-          )}
-          {!data && !failed && <ActivityIndicator color={colors.accent} />}
-          {places?.length === 0 && (
-            <Text style={layout.muted}>{term ? 'Места не найдены по этому запросу.' : 'Здесь будут твои сохранённые места.'}</Text>
-          )}
-          {!!query && <Button label="Очистить поиск" variant="secondary" onPress={() => onQuery('')} />}
-          <FlatList data={places ?? []} keyExtractor={(place) => place.id}
-            keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-            contentContainerStyle={styles.list}
-            renderItem={({ item: place }) => (
-              <Pressable accessibilityRole="button" onPress={() => selectPlace(place)}
-                style={({ pressed }) => [styles.listItem, pressed && styles.pressed]}>
-                <View style={styles.pinBadge}><Text style={styles.pinLabel}>⌖</Text></View>
-                <View style={styles.placeText}>
-                  <Text style={styles.placeName} numberOfLines={2}>{place.name}</Text>
-                  {!!place.address && <Text style={layout.muted} numberOfLines={2}>{place.address}</Text>}
-                  <Text style={layout.muted}>
-                    Чеков: {place.checkCount}
-                    {place.averageRating !== null && `  ·  ★ ${place.averageRating.toFixed(1)}`}
-                    {!hasCoordinates(place) && '  ·  Без точки'}
-                  </Text>
-                </View>
-                <Text style={styles.chevron}>›</Text>
-              </Pressable>
-            )}
-          />
-          <Button label="+ Добавить место" onPress={startPicking} disabled={!data} />
-        </View>
-      ) : picking ? (
-        <View style={styles.dock}>
+      {picking ? (
+        <View style={styles.dock} accessibilityElementsHidden={listOpen}
+          importantForAccessibility={listOpen ? 'no-hide-descendants' : 'auto'}>
           <Text accessibilityRole="header" style={layout.heading}>Новое место</Text>
           <Text style={layout.muted}>
             {mapReady ? 'Передвинь карту, чтобы совместить крестик с точкой.' : 'Можно сохранить место без точки.'}
@@ -225,7 +197,8 @@ export default function PlacesScreen({
           </View>
         </View>
       ) : (
-        <View style={[styles.dock, styles.dockActions]}>
+        <View style={[styles.dock, styles.dockActions]} accessibilityElementsHidden={listOpen}
+          importantForAccessibility={listOpen ? 'no-hide-descendants' : 'auto'}>
           <View style={styles.dockButton}>
             <Button label={`Мои места${data ? ` (${data.length})` : ''}`}
               variant="secondary" onPress={() => setListOpen(true)} />
@@ -235,6 +208,57 @@ export default function PlacesScreen({
           </View>
         </View>
       )}
+      <BottomSheet open={listOpen} onClose={closeList} reduced={reducedMotion} style={styles.sheet}>
+        <View style={styles.sectionHeader}>
+          <Text accessibilityRole="header" style={[layout.title, styles.sheetTitle]}>Мои места</Text>
+          <Button label="К карте" variant="secondary" onPress={closeList} />
+        </View>
+        {Boolean(data?.length) && (
+          <View style={styles.searchRow}>
+            <View style={styles.placeText}>
+              <Field label="Поиск по местам" placeholder="Название или адрес" value={query}
+                onChangeText={onQuery} returnKeyType="search" />
+            </View>
+            {!!query && (
+              <Pressable accessibilityRole="button" accessibilityLabel="Очистить поиск"
+                onPress={() => onQuery('')} style={styles.dismiss}>
+                <Text style={styles.closeText}>×</Text>
+              </Pressable>
+            )}
+          </View>
+        )}
+        {failed && (
+          <>
+            <ErrorText message="Не удалось открыть список мест." />
+            <Button variant="secondary" label="Повторить" onPress={reload} />
+          </>
+        )}
+        {!data && !failed && <ActivityIndicator color={colors.accent} />}
+        {places?.length === 0 && (
+          <Text style={layout.muted}>{term ? 'Места не найдены по этому запросу.' : 'Здесь будут твои сохранённые места.'}</Text>
+        )}
+        <FlatList style={styles.listBody} data={places ?? []} keyExtractor={(place) => place.id}
+          keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
+          contentContainerStyle={styles.list}
+          renderItem={({ item: place }) => (
+            <Pressable accessibilityRole="button" onPress={() => selectPlace(place)}
+              style={({ pressed }) => [styles.listItem, pressed && styles.pressed]}>
+              <View style={styles.pinBadge}><Text style={styles.pinLabel}>⌖</Text></View>
+              <View style={styles.placeText}>
+                <Text style={styles.placeName} numberOfLines={2}>{place.name}</Text>
+                {!!place.address && <Text style={layout.muted} numberOfLines={2}>{place.address}</Text>}
+                <Text style={layout.muted}>
+                  Чеков: {place.checkCount}
+                  {place.averageRating !== null && `  ·  ★ ${place.averageRating.toFixed(1)}`}
+                  {!hasCoordinates(place) && '  ·  Без точки'}
+                </Text>
+              </View>
+              <Text style={styles.chevron}>›</Text>
+            </Pressable>
+          )}
+        />
+        <Button label="+ Добавить место" onPress={startPicking} disabled={!data} />
+      </BottomSheet>
     </View>
   );
 }
@@ -242,7 +266,6 @@ export default function PlacesScreen({
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.surface },
   mapFrame: { flex: 1, position: 'relative', backgroundColor: colors.background },
-  mapWithList: { flex: 0.42, minHeight: 92 },
   mapTop: { position: 'absolute', left: 12, top: 12, right: 12, gap: 8 },
   mapActions: { flexDirection: 'row', justifyContent: 'flex-end' },
   action: { flexShrink: 1 },
@@ -261,7 +284,8 @@ const styles = StyleSheet.create({
   },
   zoomIn: { borderBottomColor: colors.border, borderBottomWidth: 1 },
   zoomLabel: { color: colors.ink, fontSize: 24, fontWeight: '600' },
-  preview: { position: 'absolute', left: 12, right: 12, bottom: 28, elevation: 3 },
+  preview: { position: 'absolute', left: 14, right: 14, bottom: 28 },
+  previewCard: { elevation: 5 },
   crosshair: {
     position: 'absolute', top: '50%', left: '50%', width: 32, height: 32,
     marginLeft: -16, marginTop: -16, alignItems: 'center', justifyContent: 'center',
@@ -270,7 +294,14 @@ const styles = StyleSheet.create({
   crosshairHorizontal: { position: 'absolute', width: 18, height: 2, backgroundColor: colors.accent },
   crosshairVertical: { position: 'absolute', width: 2, height: 18, backgroundColor: colors.accent },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  sheet: { flex: 1, gap: 9, paddingTop: 8, paddingHorizontal: 16, paddingBottom: 10 },
+  sheet: {
+    position: 'absolute', left: 0, right: 0, bottom: 0, height: '88%',
+    backgroundColor: colors.background, borderTopLeftRadius: 28, borderTopRightRadius: 28,
+    paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12, gap: 8, elevation: 8,
+  },
+  searchRow: { flexDirection: 'row', alignItems: 'flex-end' },
+  sheetTitle: { flex: 1, fontSize: 24 },
+  listBody: { flex: 1 },
   list: { gap: 7, paddingBottom: 4 },
   listItem: {
     flexDirection: 'row', alignItems: 'center', gap: 11, padding: 10, borderRadius: 13,
@@ -285,7 +316,10 @@ const styles = StyleSheet.create({
   placeName: { color: colors.ink, fontWeight: '700', fontSize: 16 },
   chevron: { color: colors.muted, fontSize: 24 },
   pressed: { backgroundColor: colors.tint },
-  dock: { paddingHorizontal: 12, paddingVertical: 10, gap: 6, borderTopWidth: 1, borderColor: colors.border },
+  dock: {
+    paddingHorizontal: 14, paddingVertical: 12, gap: 8,
+    backgroundColor: colors.surface, borderTopWidth: 1, borderColor: colors.border,
+  },
   dockActions: { flexDirection: 'row', gap: 8 },
   dockButton: { flex: 1 },
 });

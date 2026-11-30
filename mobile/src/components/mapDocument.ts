@@ -86,7 +86,7 @@ window.myPlacesMap = {
       initialized = true;
       if (data.viewport) {
         const { latitude, longitude, zoom } = data.viewport;
-        map.setView([latitude, longitude], zoom);
+        map.setView([latitude, longitude], zoom, { animate: false });
       } else if (markerData.length === 1) {
         map.setView([markerData[0].latitude, markerData[0].longitude], 14);
       } else if (markerData.length > 1) {
@@ -105,9 +105,9 @@ window.myPlacesMap = {
         radius: 8, color: '#fff', weight: 3, fillColor: '#4263eb', fillOpacity: 1
       }).addTo(map);
     }
-    map.setView(point, data.zoom ?? 16);
+    map.setView(point, 16, { animate: data.animate ? undefined : false });
   },
-  zoom(delta) { map.setZoom(map.getZoom() + delta); },
+  zoom({ delta, animate }) { map.setZoom(map.getZoom() + delta, { animate }); },
   pick() { send('point', position()); },
   retry() { tiles.redraw(); }
 };
