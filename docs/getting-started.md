@@ -7,9 +7,10 @@
 | MyPlaces React | http://localhost:8071 |
 | MyPlaces Django API | http://localhost:8072/api/ |
 | MyPlaces документация | http://localhost:8073 |
+| Expo Metro | http://127.0.0.1:7051 по умолчанию |
 | Общий Jenkins (уже существующий) | http://localhost:9061 |
 
-Порты хоста: `8071` для Vite, `8072` для Django API и `8073` для MkDocs. В контейнерах Django слушает `8001`, Vite слушает `8071`, Nginx для MkDocs слушает `80`.
+Порты хоста: `8071` для Vite, `8072` для Django API и `8073` для MkDocs. В контейнерах Django слушает `8001`, Vite слушает `8071`, Nginx для MkDocs слушает `80`. Metro слушает `7051` и на хосте, и в контейнере. Для подключения телефона укажи `EXPO_LAN_IP` в корневом `.env` по [инструкции для Expo](mobile.md#docker-compose).
 
 ## Windows (PowerShell)
 

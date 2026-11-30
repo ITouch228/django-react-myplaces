@@ -10,6 +10,8 @@ SQLite хранит места, чеки и позиции в приватном
 
 ### Docker Compose
 
+Expo запускается вместе с веб-клиентом, API и документацией из корневого `docker-compose.yml`. Подготовь `backend/.env` и `frontend/.env` по [инструкции запуска](getting-started.md).
+
 Для подключения телефона укажи IPv4 компьютера в локальной сети в файле `.env` в корне репозитория, например `EXPO_LAN_IP=192.168.1.100`. Compose опубликует Metro на этом адресе и порту `7051`. При пустом `EXPO_LAN_IP` порт доступен на `127.0.0.1`.
 
 ```bash
@@ -19,7 +21,7 @@ make logs-mobile
 
 Открой QR-код в Expo Go. Если терминал не отображает QR, введи адрес `exp://<IP-компьютера>:7051` вручную. Подключи телефон к той же сети. При необходимости разреши входящий TCP-порт `7051` для частной сети Windows.
 
-`make up-mobile` использует `docker-compose.mobile.yml`, поэтому для Expo достаточно Docker Compose и файла `.env` с адресом для телефона. Для остановки выполни `docker compose -f docker-compose.mobile.yml --profile mobile stop mobile`. При настроенном веб-стеке можно запустить все сервисы одной командой `docker compose --profile mobile up -d --build`.
+`make up-mobile` собирает и запускает только Expo. Для запуска всего проекта выполни `make build-d` или `docker compose up -d --build`. Чтобы остановить только Expo, выполни `docker compose stop mobile`.
 
 ### Запуск на компьютере
 
