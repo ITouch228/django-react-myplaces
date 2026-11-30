@@ -39,6 +39,31 @@ services:
     ports:
       - "0.0.0.0:8073:80"
 
+  mobile:
+    build:
+      context: ./mobile
+      dockerfile: Dockerfile.dev
+    restart: unless-stopped
+    working_dir: /app
+    command: ["npm", "start"]
+    stdin_open: true
+    tty: true
+    environment:
+      EXPO_NO_TELEMETRY: "1"
+      EXPO_UNSTABLE_BONJOUR: "0"
+      REACT_NATIVE_PACKAGER_HOSTNAME: ${EXPO_LAN_IP:-127.0.0.1}
+      EXPO_PACKAGER_PROXY_URL: "http://${EXPO_LAN_IP:-127.0.0.1}:8074"
+      CHOKIDAR_USEPOLLING: "true"
+      WATCHPACK_POLLING: "true"
+    volumes:
+      - ./mobile:/app
+      - myplaces_mobile_modules:/app/node_modules
+    ports:
+      - "8074:8074"
+
 networks:
   network:
     driver: bridge
+
+volumes:
+  myplaces_mobile_modules:

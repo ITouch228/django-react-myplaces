@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, KeyboardAvoidingView, Platform, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { hasCoordinates, type Coordinates, type MapViewport } from './src/components/PlacesMap';
 import { Button, colors, layout } from './src/components/ui';
 import type { Check, PlaceSummary } from './src/domain/places';
 import CheckFormScreen from './src/screens/CheckFormScreen';
@@ -11,12 +12,13 @@ import PlacesScreen from './src/screens/PlacesScreen';
 type Route =
   | { screen: 'places' }
   | { screen: 'place'; place: PlaceSummary }
-  | { screen: 'placeForm'; place?: PlaceSummary }
+  | { screen: 'placeForm'; place?: PlaceSummary; coordinates?: Coordinates }
   | { screen: 'checkForm'; place: PlaceSummary; check?: Check };
 
 export default function App() {
   const [route, setRoute] = useState<Route>({ screen: 'places' });
   const [query, setQuery] = useState('');
+  const viewport = useRef<MapViewport>(undefined);
 
   const back = useCallback(() => {
     if (route.screen === 'places') return false;
@@ -47,16 +49,27 @@ export default function App() {
         </View>
         <KeyboardAvoidingView style={styles.content} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           {route.screen === 'places' && (
-            <PlacesScreen query={query} onQuery={setQuery} onAdd={() => setRoute({ screen: 'placeForm' })}
-              onOpen={(place) => setRoute({ screen: 'place', place })} />
+            <PlacesScreen query={query} onQuery={setQuery}
+              initialViewport={viewport.current} onViewport={(position) => { viewport.current = position; }}
+              onAdd={(coordinates) => setRoute({ screen: 'placeForm', coordinates })}
+              onOpen={(place) => setRoute({ screen: 'place', place })}
+              onCheck={(place) => setRoute({ screen: 'checkForm', place })} />
           )}
           {route.screen === 'place' && (
             <PlaceScreen place={route.place} onEdit={() => setRoute({ screen: 'placeForm', place: route.place })}
               onCheck={(check) => setRoute({ screen: 'checkForm', place: route.place, check })}
+              onShowMap={() => {
+                const { place } = route;
+                if (hasCoordinates(place)) {
+                  viewport.current = { latitude: place.latitude, longitude: place.longitude, zoom: 16 };
+                }
+                setRoute({ screen: 'places' });
+              }}
               onDeleted={() => finishAction({ screen: 'places' })} />
           )}
           {route.screen === 'placeForm' && (
-            <PlaceFormScreen place={route.place} onSaved={(place) => finishAction({ screen: 'place', place })} />
+            <PlaceFormScreen place={route.place} coordinates={route.coordinates}
+              onSaved={(place) => finishAction({ screen: 'place', place })} />
           )}
           {route.screen === 'checkForm' && (
             <CheckFormScreen placeId={route.place.id} check={route.check}

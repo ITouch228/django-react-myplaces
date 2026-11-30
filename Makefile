@@ -1,59 +1,61 @@
+COMPOSE := docker compose
+
 .PHONY: help build build-d up down down-v restart logs logs-backend logs-frontend
 .PHONY: migrate makemigrations createsuperuser shell bash-backend bash-frontend
 .PHONY: lint lint-backend lint-frontend lint-fix format check test coverage
-.PHONY: mobile-install mobile mobile-check apk apk-mirror
+.PHONY: up-mobile logs-mobile mobile-install mobile mobile-check apk apk-mirror
 
 # ========================================
 # DOCKER COMMANDS
 # ========================================
 
 build:
-	docker-compose up --build
+	$(COMPOSE) up --build
 
 build-d:
-	docker-compose up --build -d
+	$(COMPOSE) up --build -d
 
 up:
-	docker-compose up -d
+	$(COMPOSE) up -d
 
 down:
-	docker-compose down
+	$(COMPOSE) down
 
 down-v:
-	docker-compose down -v
+	$(COMPOSE) down -v
 
 restart: down up
 
 logs:
-	docker-compose logs -f
+	$(COMPOSE) logs -f
 
 logs-backend:
-	docker-compose logs -f backend
+	$(COMPOSE) logs -f backend
 
 logs-frontend:
-	docker-compose logs -f frontend
+	$(COMPOSE) logs -f frontend
 
 # ========================================
 # DJANGO COMMANDS
 # ========================================
 
 migrate:
-	docker-compose exec backend python manage.py migrate
+	$(COMPOSE) exec backend python manage.py migrate
 
 makemigrations:
-	docker-compose exec backend python manage.py makemigrations
+	$(COMPOSE) exec backend python manage.py makemigrations
 
 createsuperuser:
-	docker-compose exec backend python manage.py createsuperuser
+	$(COMPOSE) exec backend python manage.py createsuperuser
 
 shell:
-	docker-compose exec backend python manage.py shell
+	$(COMPOSE) exec backend python manage.py shell
 
 bash-backend:
-	docker-compose exec backend /bin/bash
+	$(COMPOSE) exec backend /bin/bash
 
 bash-frontend:
-	docker-compose exec frontend /bin/sh
+	$(COMPOSE) exec frontend /bin/sh
 
 # ========================================
 # LINTING & CODE QUALITY
@@ -63,21 +65,21 @@ lint: lint-backend lint-frontend
 
 lint-backend:
 	@echo "Checking backend..."
-	docker-compose exec backend ruff check .
-	docker-compose exec backend ruff format --check .
-	docker-compose exec backend mypy .
+	$(COMPOSE) exec backend ruff check .
+	$(COMPOSE) exec backend ruff format --check .
+	$(COMPOSE) exec backend mypy .
 
 lint-frontend:
 	@echo "Checking frontend..."
-	docker-compose exec frontend npm run lint
-	docker-compose exec frontend npx tsc --noEmit
-	-docker-compose exec frontend npx --yes knip || echo "Knip issues ignored"
+	$(COMPOSE) exec frontend npm run lint
+	$(COMPOSE) exec frontend npx tsc --noEmit
+	-$(COMPOSE) exec frontend npx --yes knip || echo "Knip issues ignored"
 
 lint-fix:
 	@echo "Fixing errors..."
-	docker-compose exec backend ruff check --fix .
-	docker-compose exec backend ruff format .
-	docker-compose exec frontend npm run lint -- --fix
+	$(COMPOSE) exec backend ruff check --fix .
+	$(COMPOSE) exec backend ruff format .
+	$(COMPOSE) exec frontend npm run lint -- --fix
 
 # ========================================
 # FORMATTING
@@ -87,12 +89,12 @@ format: format-backend format-frontend
 
 format-backend:
 	@echo "Formatting backend..."
-	docker-compose exec backend ruff check --fix .
-	docker-compose exec backend ruff format .
+	$(COMPOSE) exec backend ruff check --fix .
+	$(COMPOSE) exec backend ruff format .
 
 format-frontend:
 	@echo "Formatting frontend..."
-	docker-compose exec frontend npx prettier --write "src/**/*.{ts,tsx,css}"
+	$(COMPOSE) exec frontend npx prettier --write "src/**/*.{ts,tsx,css}"
 
 # ========================================
 # TESTING
@@ -102,11 +104,11 @@ test: test-backend test-frontend
 
 test-backend:
 	@echo "Running backend tests..."
-	docker-compose exec backend python manage.py test
+	$(COMPOSE) exec backend python manage.py test
 
 test-frontend:
 	@echo "Running frontend tests..."
-	docker-compose exec frontend npm run test
+	$(COMPOSE) exec frontend npm run test
 
 # ========================================
 # COVERAGE
@@ -116,12 +118,18 @@ coverage: coverage-backend
 
 coverage-backend:
 	@echo "Backend coverage..."
-	docker-compose exec backend coverage run manage.py test
-	docker-compose exec backend coverage report
-	docker-compose exec backend coverage html
+	$(COMPOSE) exec backend coverage run manage.py test
+	$(COMPOSE) exec backend coverage report
+	$(COMPOSE) exec backend coverage html
 
 
 # Expo development and local Android beta
+
+up-mobile:
+	$(COMPOSE) up -d --build mobile
+
+logs-mobile:
+	$(COMPOSE) logs -f mobile
 
 mobile-install:
 	npm --prefix mobile ci --no-audit --no-fund
@@ -146,6 +154,9 @@ ifeq ($(OS),Windows_NT)
 	powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/build-android.ps1 $(APK_BUILD_ARGS)
 else
 	cd mobile/android && ./gradlew :app:assembleRelease $(APK_BUILD_ARGS)
+	mkdir -p dist/apk
+	cp mobile/android/app/build/outputs/apk/release/app-release.apk dist/apk/MyPlaces.apk
+	@echo "APK: dist/apk/MyPlaces.apk"
 endif
 
 # ========================================
@@ -154,7 +165,7 @@ endif
 
 check:
 	@echo "Health check..."
-	docker-compose ps
+	$(COMPOSE) ps
 	@echo "\nContainer stats:"
 	docker stats --no-stream
 
@@ -168,7 +179,7 @@ help:
 	@echo "DOCKER:"
 	@echo "  build            Build and run containers (with logs)"
 	@echo "  build-d          Build and run containers in background"
-	@echo "  up               Run containers in background"
+	@echo "  up               Run containers including Expo Metro in background"
 	@echo "  down             Stop containers"
 	@echo "  down-v           Stop containers and remove volumes"
 	@echo "  restart          Restart containers"
@@ -202,7 +213,9 @@ help:
 	@echo ""
 	@echo "MOBILE:"
 	@echo "  mobile-install   Install mobile dependencies"
-	@echo "  mobile           Start Expo Metro on port 7051"
+	@echo "  mobile           Start Expo Metro on port 8074"
+	@echo "  up-mobile        Build and start only Expo Metro in Docker"
+	@echo "  logs-mobile      Show the Expo Metro logs in Docker"
 	@echo "  mobile-check     Check Expo dependencies, TypeScript and SQLite tests"
 	@echo "  apk              Build a local Android beta APK"
 	@echo "  apk-mirror       Build the APK using Aliyun for Gradle Maven dependencies"

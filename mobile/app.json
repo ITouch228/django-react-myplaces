@@ -13,7 +13,10 @@
     "ios": {
       "bundleIdentifier": "dev.myplaces.local"
     },
-    "plugins": ["expo-sqlite"],
+    "plugins": [
+      "expo-sqlite",
+      ["expo-location", { "locationWhenInUsePermission": "MyPlaces использует местоположение, чтобы показать тебя на карте." }]
+    ],
     "updates": { "enabled": false }
   }
 }

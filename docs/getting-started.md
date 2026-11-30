@@ -7,17 +7,20 @@
 | MyPlaces React | http://localhost:8071 |
 | MyPlaces Django API | http://localhost:8072/api/ |
 | MyPlaces документация | http://localhost:8073 |
+| Expo Metro | http://localhost:8074 |
 | Общий Jenkins (уже существующий) | http://localhost:9061 |
 
-Порты хоста: `8071` для Vite, `8072` для Django API и `8073` для MkDocs. В контейнерах Django слушает `8001`, Vite слушает `8071`, Nginx для MkDocs слушает `80`.
+Порты хоста: `8071` для Vite, `8072` для Django API и `8073` для MkDocs. В контейнерах Django слушает `8001`, Vite слушает `8071`, Nginx для MkDocs слушает `80`. Metro слушает `8074` и на хосте, и в контейнере. Для подключения телефона укажи `EXPO_LAN_IP` в корневом `.env` по [инструкции для Expo](mobile.md#docker-compose).
 
 ## Windows (PowerShell)
 
 ```powershell
+Copy-Item .env.example .env
 Copy-Item backend/.env.example backend/.env
 Copy-Item frontend/.env.example frontend/.env
 # Замените SECRET_KEY в backend/.env на случайный секрет.
 # Проверьте VITE_API_URL=http://localhost:8072
+# Для Expo Go на телефоне укажи IPv4 ПК в EXPO_LAN_IP в корневом .env.
 docker compose up -d --build
 docker compose ps
 docker compose logs --tail=100 backend
@@ -26,10 +29,12 @@ docker compose logs --tail=100 backend
 ## Linux (Bash)
 
 ```bash
+cp .env.example .env
 cp backend/.env.example backend/.env
 cp frontend/.env.example frontend/.env
 # Замените SECRET_KEY в backend/.env на случайный секрет.
 # Проверьте VITE_API_URL=http://localhost:8072
+# Для Expo Go на телефоне укажи IPv4 ПК в EXPO_LAN_IP в корневом .env.
 docker compose up -d --build
 docker compose ps
 docker compose logs --tail=100 backend
