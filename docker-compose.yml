@@ -59,7 +59,7 @@ services:
       - ./mobile:/app
       - myplaces_mobile_modules:/app/node_modules
     ports:
-      - "${EXPO_LAN_IP:-127.0.0.1}:8074:8074"
+      - "8074:8074"
 
 networks:
   network:
