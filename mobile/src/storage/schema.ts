@@ -1,3 +1,5 @@
+import type { SQLiteDatabase } from 'expo-sqlite';
+
 export const initialSchema = `
   CREATE TABLE places (
     id TEXT PRIMARY KEY NOT NULL,
@@ -31,3 +33,38 @@ export const initialSchema = `
   );
   CREATE INDEX check_items_by_check ON check_items(check_id, position);
 `;
+
+const requirePlaceCoordinates = `
+  CREATE TRIGGER places_require_coordinates_on_insert
+  BEFORE INSERT ON places
+  WHEN NEW.latitude IS NULL OR NEW.longitude IS NULL
+  BEGIN
+    SELECT RAISE(ABORT, 'Place coordinates are required');
+  END;
+
+  CREATE TRIGGER places_require_coordinates_on_update
+  BEFORE UPDATE OF latitude, longitude ON places
+  WHEN NEW.latitude IS NULL OR NEW.longitude IS NULL
+  BEGIN
+    SELECT RAISE(ABORT, 'Place coordinates are required');
+  END;
+`;
+
+const migrations = [initialSchema, requirePlaceCoordinates];
+
+export async function migrate(
+  database: Pick<SQLiteDatabase, 'getFirstAsync' | 'execAsync' | 'withTransactionAsync'>,
+): Promise<void> {
+  const version = (await database.getFirstAsync<{ user_version: number }>('PRAGMA user_version'))?.user_version;
+  if (version === undefined || !Number.isInteger(version) || version < 0 || version > migrations.length) {
+    throw new Error('Версия базы данных не поддерживается.');
+  }
+  if (version === migrations.length) return;
+
+  await database.withTransactionAsync(async () => {
+    for (const migration of migrations.slice(version)) {
+      await database.execAsync(migration);
+    }
+    await database.execAsync(`PRAGMA user_version = ${migrations.length};`);
+  });
+}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { formatGeocodedAddress, isVisitDate, parseCoordinates, parsePrice, priceInput } from '../src/domain/places.ts';
+import { formatGeocodedAddress, isVisitDate, parsePrice, priceInput, validCoordinates } from '../src/domain/places.ts';
 
 test('stores prices as exact integer kopecks and supports both decimal separators', () => {
   assert.equal(parsePrice('0,10') + parsePrice('0.20'), 30);
@@ -19,12 +19,12 @@ test('accepts real calendar dates, including leap day', () => {
   }
 });
 
-test('coordinates may be omitted or supplied as a pair within bounds', () => {
-  assert.deepEqual(parseCoordinates('', ''), { latitude: null, longitude: null });
-  assert.deepEqual(parseCoordinates('-90', '180'), { latitude: -90, longitude: 180 });
-  assert.deepEqual(parseCoordinates('55,9', '37.2'), { latitude: 55.9, longitude: 37.2 });
-  for (const pair of [['', '0'], ['90.01', '0'], ['0', '-180.01'], ['0', '0x12']]) {
-    assert.throws(() => parseCoordinates(...pair));
+test('requires a pair of finite map coordinates within bounds', () => {
+  for (const pair of [[0, 0], [-90, 180], [90, -180], [55.9, 37.2]]) {
+    assert.equal(validCoordinates(...pair), true);
+  }
+  for (const pair of [[null, null], [null, 0], [0, undefined], ['0', '0'], [90.01, 0], [0, -180.01], [NaN, Infinity]]) {
+    assert.equal(validCoordinates(...pair), false);
   }
 });
 

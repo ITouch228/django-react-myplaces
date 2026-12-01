@@ -1,10 +1,9 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { Linking, StyleSheet } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
-import type { PlaceSummary } from '../domain/places';
+import { validCoordinates, type Coordinates, type PlaceSummary } from '../domain/places';
 import { mapDocument } from './mapDocument';
 
-export type Coordinates = { latitude: number; longitude: number };
 export type MapViewport = Coordinates & { zoom: number };
 export type MapControls = {
   focus: (point: Coordinates, location?: boolean) => void;
@@ -89,8 +88,7 @@ export const PlacesMap = forwardRef<MapControls, Props>(function PlacesMap({
       case 'point':
       case 'viewport': {
         const { latitude, longitude, zoom } = message;
-        if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
-          Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return;
+        if (!validCoordinates(latitude, longitude)) return;
         if (message.type === 'point') onPoint({ latitude, longitude });
         else if (Number.isFinite(zoom) && zoom >= 2 && zoom <= 19) onViewport({ latitude, longitude, zoom });
         break;

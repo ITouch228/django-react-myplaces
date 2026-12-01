@@ -1,11 +1,15 @@
-export type PlaceInput = {
+export type Coordinates = { latitude: number; longitude: number };
+
+type PlaceDetails = {
   name: string;
   address: string;
-  latitude: number | null;
-  longitude: number | null;
 };
 
-export type PlaceSummary = PlaceInput & {
+export type PlaceInput = PlaceDetails & Coordinates;
+
+export type PlaceSummary = PlaceDetails & {
+  latitude: number | null;
+  longitude: number | null;
   id: string;
   checkCount: number;
   averageRating: number | null;
@@ -26,22 +30,9 @@ export type CheckInput = {
 
 export type Check = CheckInput & { id: string };
 
-export function parseCoordinates(latitudeText: string, longitudeText: string) {
-  const latitudeValue = latitudeText.trim();
-  const longitudeValue = longitudeText.trim();
-  if (!latitudeValue && !longitudeValue) {
-    return { latitude: null, longitude: null };
-  }
-
-  const decimal = /^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/;
-  const latitude = Number(latitudeValue.replace(',', '.'));
-  const longitude = Number(longitudeValue.replace(',', '.'));
-  if (!decimal.test(latitudeValue) || !decimal.test(longitudeValue) ||
-    Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
-    throw new Error('Укажи широту от −90 до 90 и долготу от −180 до 180.');
-  }
-
-  return { latitude, longitude };
+export function validCoordinates(latitude: unknown, longitude: unknown): boolean {
+  return typeof latitude === 'number' && Math.abs(latitude) <= 90 &&
+    typeof longitude === 'number' && Math.abs(longitude) <= 180;
 }
 
 export function parsePrice(value: string): number {

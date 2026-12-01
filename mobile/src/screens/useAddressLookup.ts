@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import * as Location from 'expo-location';
-import type { Coordinates } from '../components/PlacesMap';
-import { formatGeocodedAddress } from '../domain/places';
+import { formatGeocodedAddress, type Coordinates } from '../domain/places';
 
 type Status = 'idle' | 'looking' | 'permission' | 'settings' | 'found' | 'unavailable';
 
@@ -50,15 +49,10 @@ export function useAddressLookup(initialAddress: string, initialPoint?: Coordina
     setResult({ value, status: 'idle' });
   }
 
-  function changePoint() {
-    sequence.current += 1;
-    setResult(({ value, status }) => ({ value: status === 'found' ? '' : value, status: 'idle' }));
-  }
-
   function cancelLookup() {
     sequence.current += 1;
     setResult((current) => current.status === 'looking' ? { ...current, status: 'idle' } : current);
   }
 
-  return { ...result, lookup, enterAddress, changePoint, cancelLookup };
+  return { ...result, lookup, enterAddress, cancelLookup };
 }

@@ -7,9 +7,10 @@ import { deleteCheck, deletePlace, listChecks } from '../storage/placesRepositor
 import { useRead } from './useRead';
 import { useSave } from './useSave';
 
-export default function PlaceScreen({ place, onEdit, onCheck, onDeleted, onShowMap }: {
+export default function PlaceScreen({ place, onEdit, onPickLocation, onCheck, onDeleted, onShowMap }: {
   place: PlaceSummary;
   onEdit: () => void;
+  onPickLocation: () => void;
   onCheck: (check?: Check) => void;
   onDeleted: () => void;
   onShowMap: () => void;
@@ -17,6 +18,7 @@ export default function PlaceScreen({ place, onEdit, onCheck, onDeleted, onShowM
   const load = useCallback(() => listChecks(place.id), [place.id]);
   const { data: checks, failed, reload } = useRead(load);
   const { busy, error, save } = useSave();
+  const located = hasCoordinates(place);
 
   function confirmPlaceDeletion() {
     Alert.alert('Удалить место?', 'Место и все его чеки будут удалены с телефона.', [
@@ -57,8 +59,10 @@ export default function PlaceScreen({ place, onEdit, onCheck, onDeleted, onShowM
           </View>
         </View>
         <View style={layout.row}>
-          {hasCoordinates(place) && <Button label="На карте" variant="secondary" onPress={onShowMap} />}
-          <Button label="Редактировать" variant="secondary" onPress={onEdit} disabled={busy} />
+          {located && <Button label="На карте" variant="secondary" onPress={onShowMap} />}
+          {located && <Button label="Редактировать" variant="secondary" onPress={onEdit} disabled={busy} />}
+          <Button label={located ? 'Переместить точку' : 'Указать точку'} variant="secondary"
+            onPress={onPickLocation} disabled={busy} />
         </View>
       </View>
       {error && <ErrorText message={error} />}

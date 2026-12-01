@@ -1,5 +1,5 @@
 import { randomUUID } from 'expo-crypto';
-import type { Check, CheckInput, PlaceInput, PlaceSummary } from '../domain/places';
+import { validCoordinates, type Check, type CheckInput, type PlaceInput, type PlaceSummary } from '../domain/places';
 import { withDatabase } from './database';
 
 export function listPlaces(): Promise<PlaceSummary[]> {
@@ -14,7 +14,10 @@ export function listPlaces(): Promise<PlaceSummary[]> {
   `));
 }
 
-export function savePlace(place: PlaceInput, id?: string): Promise<string> {
+export async function savePlace(place: PlaceInput, id?: string): Promise<string> {
+  if (!validCoordinates(place.latitude, place.longitude)) {
+    throw new Error('Выбери точку на карте.');
+  }
   const values = [place.name, place.address, place.latitude, place.longitude];
   return withDatabase(async (database) => {
     if (id !== undefined) {
