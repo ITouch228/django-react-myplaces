@@ -13,7 +13,7 @@ export default function PlaceFormScreen({ place, coordinates, onSaved }: {
   onSaved: (place: PlaceSummary) => void;
 }) {
   const [name, setName] = useState(place?.name ?? '');
-  const address = useAddressLookup(place?.address ?? '', place ? undefined : coordinates);
+  const address = useAddressLookup(place?.address ?? '', place?.address ? undefined : coordinates);
   const [latitude, setLatitude] = useState(coordinates?.latitude.toFixed(6) ?? place?.latitude?.toString() ?? '');
   const [longitude, setLongitude] = useState(coordinates?.longitude.toFixed(6) ?? place?.longitude?.toString() ?? '');
   const [showCoordinates, setShowCoordinates] = useState(false);
@@ -23,9 +23,7 @@ export default function PlaceFormScreen({ place, coordinates, onSaved }: {
   function findAddress() {
     try {
       const point = parseCoordinates(latitude, longitude);
-      if (point.latitude !== null && point.longitude !== null) {
-        void address.lookup({ latitude: point.latitude, longitude: point.longitude }, true);
-      }
+      void address.lookup(point, true);
     } catch (failure) {
       setCoordinateError((failure as Error).message);
     }
@@ -88,9 +86,9 @@ export default function PlaceFormScreen({ place, coordinates, onSaved }: {
             variant="secondary" onPress={findAddress} disabled={busy} />
         )}
       </View>
-      <Text style={layout.muted}>{latitude && longitude ? 'Точка на карте указана' : 'Координаты можно оставить пустыми.'}</Text>
-      <Button label={showCoordinates ? 'Скрыть координаты' : 'Указать координаты вручную'}
-        variant="secondary" onPress={() => setShowCoordinates(!showCoordinates)} disabled={busy} />
+      <Text style={layout.muted}>Точка на карте указана</Text>
+      {place && <Button label={showCoordinates ? 'Скрыть координаты' : 'Указать координаты вручную'}
+        variant="secondary" onPress={() => setShowCoordinates(!showCoordinates)} disabled={busy} />}
       {showCoordinates && (
         <>
           <Field label="Широта" value={latitude} onChangeText={(value) => updateCoordinate(value, setLatitude)}

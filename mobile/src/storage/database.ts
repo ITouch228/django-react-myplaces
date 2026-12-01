@@ -1,5 +1,5 @@
 import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
-import { initialSchema } from './schema';
+import { initialSchema, migrateToVersion2 } from './schema';
 
 let connection: Promise<SQLiteDatabase> | undefined;
 let pendingOperation: Promise<unknown> = Promise.resolve();
@@ -24,13 +24,16 @@ async function openAndMigrate(): Promise<SQLiteDatabase> {
   try {
     await database.execAsync('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;');
     const version = await database.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
-    if (version?.user_version === 0) {
-      await database.withTransactionAsync(async () => {
-        await database.execAsync(initialSchema);
-        await database.execAsync('PRAGMA user_version = 1;');
-      });
-    } else if (version?.user_version !== 1) {
+    const schemaVersion = version?.user_version;
+    if (schemaVersion !== 0 && schemaVersion !== 1 && schemaVersion !== 2) {
       throw new Error('Версия базы данных не поддерживается.');
+    }
+    if (schemaVersion < 2) {
+      await database.withTransactionAsync(async () => {
+        if (schemaVersion === 0) await database.execAsync(initialSchema);
+        await database.execAsync(migrateToVersion2);
+        await database.execAsync('PRAGMA user_version = 2;');
+      });
     }
     return database;
   } catch (error) {

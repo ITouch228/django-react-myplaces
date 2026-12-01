@@ -1,11 +1,13 @@
 export type PlaceInput = {
   name: string;
   address: string;
-  latitude: number | null;
-  longitude: number | null;
+  latitude: number;
+  longitude: number;
 };
 
-export type PlaceSummary = PlaceInput & {
+export type PlaceSummary = Omit<PlaceInput, 'latitude' | 'longitude'> & {
+  latitude: number | null;
+  longitude: number | null;
   id: string;
   checkCount: number;
   averageRating: number | null;
@@ -15,6 +17,7 @@ export type CheckItem = {
   id: string;
   name: string;
   priceKopecks: number;
+  quantity: number;
   rating: number | null;
 };
 
@@ -29,9 +32,7 @@ export type Check = CheckInput & { id: string };
 export function parseCoordinates(latitudeText: string, longitudeText: string) {
   const latitudeValue = latitudeText.trim();
   const longitudeValue = longitudeText.trim();
-  if (!latitudeValue && !longitudeValue) {
-    return { latitude: null, longitude: null };
-  }
+  if (!latitudeValue || !longitudeValue) throw new Error('Укажи обе координаты места.');
 
   const decimal = /^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/;
   const latitude = Number(latitudeValue.replace(',', '.'));
@@ -53,15 +54,30 @@ export function parsePrice(value: string): number {
   return Number(rubles) * 100 + Number(kopecks.padEnd(2, '0'));
 }
 
+export function parseQuantity(value: string): number {
+  const quantity = Number(value.trim());
+  if (!/^\d+$/.test(value.trim()) || quantity < 1 || quantity > 100000) {
+    throw new Error('Укажи количество от 1 до 100 000.');
+  }
+  return quantity;
+}
+
+export function lineTotal(item: CheckItem): bigint {
+  return BigInt(item.priceKopecks) * BigInt(item.quantity);
+}
+
 export function priceInput(kopecks: number): string {
   return `${Math.trunc(kopecks / 100)},${String(kopecks % 100).padStart(2, '0')}`;
 }
 
 const rubleFormatter = new Intl.NumberFormat('ru-RU');
 
-export function formatPrice(kopecks: number): string {
-  const [rubles, cents] = priceInput(kopecks).split(',');
-  return `${rubleFormatter.format(Number(rubles))},${cents} ₽`;
+export function formatPrice(kopecks: number | bigint): string {
+  const amount = BigInt(kopecks);
+  const hundred = BigInt(100);
+  const rubles = rubleFormatter.format(amount / hundred);
+  const cents = String(amount % hundred).padStart(2, '0');
+  return `${rubles},${cents} ₽`;
 }
 
 export function today(): string {

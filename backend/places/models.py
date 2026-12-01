@@ -1,9 +1,26 @@
 from decimal import Decimal
+from uuid import uuid4
 
 from django.contrib.auth.models import User
-from django.db import models
+from django.db import models, router
 from django.db.models import QuerySet
 from django.utils import timezone
+
+
+class Collection(models.Model):
+    owner: models.ForeignKey = models.ForeignKey(User, on_delete=models.CASCADE, related_name="place_collections")
+    name: models.CharField = models.CharField(max_length=200)
+    is_personal: models.BooleanField = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["owner"], condition=models.Q(is_personal=True), name="one_personal_collection"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return self.name
 
 
 class Place(models.Model):
@@ -18,6 +35,9 @@ class Place(models.Model):
         WANT = "want", "Хочу посетить"
         VISITED = "visited", "Посещено"
 
+    sync_id: models.UUIDField = models.UUIDField(default=uuid4, unique=True, editable=False)
+    sync_version: models.PositiveBigIntegerField = models.PositiveBigIntegerField(default=1, editable=False)
+    collection: models.ForeignKey = models.ForeignKey(Collection, on_delete=models.CASCADE, related_name="places")
     category: models.CharField = models.CharField(max_length=20, choices=Category.choices, default=Category.OTHER)
     visit_status: models.CharField = models.CharField(
         max_length=10, choices=VisitStatus.choices, default=VisitStatus.VISITED
@@ -30,6 +50,14 @@ class Place(models.Model):
     created_at: models.DateTimeField = models.DateTimeField(auto_now_add=True)
     user: models.ForeignKey = models.ForeignKey(User, on_delete=models.CASCADE, related_name="places")
     checks: "QuerySet[Check]"
+
+    def save(self, *args, **kwargs):
+        if self._state.adding and self.collection_id is None:
+            database = kwargs.get("using") or router.db_for_write(type(self), instance=self)
+            self.collection, _ = Collection.objects.using(database).get_or_create(
+                owner_id=self.user_id, is_personal=True, defaults={"name": "Мои места"}
+            )
+        return super().save(*args, **kwargs)
 
     @property
     def avg_rating(self):
@@ -60,6 +88,8 @@ class Place(models.Model):
 
 
 class Check(models.Model):
+    sync_id: models.UUIDField = models.UUIDField(default=uuid4, unique=True, editable=False)
+    sync_version: models.PositiveBigIntegerField = models.PositiveBigIntegerField(default=1, editable=False)
     place: models.ForeignKey = models.ForeignKey(Place, on_delete=models.CASCADE, related_name="checks")
     user: models.ForeignKey = models.ForeignKey(User, on_delete=models.CASCADE, related_name="checks")
     visited_at: models.DateField = models.DateField(default=timezone.now)

@@ -49,12 +49,13 @@ type CheckRow = {
   itemName: string | null;
   priceKopecks: number | null;
   rating: number | null;
+  quantity: number | null;
 };
 
 export async function listChecks(placeId: string): Promise<Check[]> {
   const rows = await withDatabase((database) => database.getAllAsync<CheckRow>(`
     SELECT c.id AS checkId, c.visited_at AS visitedAt, c.comment,
-           i.id AS itemId, i.name AS itemName, i.price_kopecks AS priceKopecks, i.rating
+           i.id AS itemId, i.name AS itemName, i.price_kopecks AS priceKopecks, i.rating, i.quantity
     FROM checks c LEFT JOIN check_items i ON i.check_id = c.id
     WHERE c.place_id = ?
     ORDER BY c.visited_at DESC, c.rowid DESC, i.position
@@ -67,9 +68,9 @@ export async function listChecks(placeId: string): Promise<Check[]> {
       checks.set(row.checkId, check);
     }
 
-    if (row.itemId !== null && row.itemName !== null && row.priceKopecks !== null) {
+    if (row.itemId !== null && row.itemName !== null && row.priceKopecks !== null && row.quantity !== null) {
       check.items.push({
-        id: row.itemId, name: row.itemName, priceKopecks: row.priceKopecks, rating: row.rating,
+        id: row.itemId, name: row.itemName, priceKopecks: row.priceKopecks, rating: row.rating, quantity: row.quantity,
       });
     }
   }
@@ -95,8 +96,8 @@ export function saveCheck(placeId: string, check: CheckInput, id?: string): Prom
 
     for (const [position, item] of check.items.entries()) {
       await database.runAsync(
-        'INSERT INTO check_items (id, check_id, position, name, price_kopecks, rating) VALUES (?, ?, ?, ?, ?, ?)',
-        item.id, checkId, position, item.name, item.priceKopecks, item.rating,
+        'INSERT INTO check_items (id, check_id, position, name, price_kopecks, rating, quantity) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        item.id, checkId, position, item.name, item.priceKopecks, item.rating, item.quantity,
       );
     }
   }));

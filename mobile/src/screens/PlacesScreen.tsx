@@ -13,7 +13,8 @@ import { listPlaces } from '../storage/placesRepository';
 import { useRead } from './useRead';
 
 type Props = {
-  onAdd: (coordinates?: Coordinates) => void;
+  placeToLocate?: PlaceSummary;
+  onPointSelected: (coordinates: Coordinates) => void;
   onOpen: (place: PlaceSummary) => void;
   onCheck: (place: PlaceSummary) => void;
   query: string;
@@ -26,7 +27,7 @@ type Props = {
 };
 
 export default function PlacesScreen({
-  onAdd, onOpen, onCheck, query, onQuery, initialViewport, onViewport,
+  placeToLocate, onPointSelected, onOpen, onCheck, query, onQuery, initialViewport, onViewport,
   selectedId, onSelect, reducedMotion,
 }: Props) {
   const { data, failed, reload } = useRead(listPlaces);
@@ -34,7 +35,8 @@ export default function PlacesScreen({
   const start = useRef(initialViewport);
   const active = useRef(true);
   const [listOpen, setListOpen] = useState(false);
-  const [picking, setPicking] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const picking = creating || Boolean(placeToLocate);
   const [mapReady, setMapReady] = useState(false);
   const [tilesAvailable, setTilesAvailable] = useState<boolean>();
   const [locating, setLocating] = useState(false);
@@ -52,13 +54,14 @@ export default function PlacesScreen({
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
       if (listOpen) closeList();
-      else if (picking) setPicking(false);
+      else if (placeToLocate) return false;
+      else if (picking) setCreating(false);
       else if (selected) onSelect(null);
       else return false;
       return true;
     });
     return () => subscription.remove();
-  }, [listOpen, picking, selected, onSelect]);
+  }, [listOpen, picking, placeToLocate, selected, onSelect]);
 
   async function locate() {
     setLocationError(undefined);
@@ -89,7 +92,7 @@ export default function PlacesScreen({
   function startPicking() {
     closeList();
     onSelect(null);
-    setPicking(true);
+    setCreating(true);
   }
 
   function selectPlace(place: PlaceSummary) {
@@ -111,7 +114,7 @@ export default function PlacesScreen({
           initialViewport={start.current} onViewport={onViewport} reducedMotion={reducedMotion}
           onSelect={(id) => { if (!picking && !listOpen) onSelect(id); }}
           onBackground={() => onSelect(null)}
-          onPoint={(point) => { if (picking) onAdd(point); }}
+          onPoint={(point) => { if (picking) onPointSelected(point); }}
           onTiles={setTilesAvailable} onReady={setMapReady} />
         {!listOpen && (
           <View pointerEvents="box-none" style={styles.mapTop}>
@@ -186,13 +189,14 @@ export default function PlacesScreen({
       {picking ? (
         <View style={styles.dock} accessibilityElementsHidden={listOpen}
           importantForAccessibility={listOpen ? 'no-hide-descendants' : 'auto'}>
-          <Text accessibilityRole="header" style={layout.heading}>Новое место</Text>
+          <Text accessibilityRole="header" style={layout.heading}>
+            {placeToLocate ? `Точка для «${placeToLocate.name}»` : 'Новое место'}
+          </Text>
           <Text style={layout.muted}>
-            {mapReady ? 'Передвинь карту, чтобы совместить крестик с точкой.' : 'Можно сохранить место без точки.'}
+            {mapReady ? 'Передвинь карту, чтобы совместить крестик с точкой.' : 'Загружаем карту…'}
           </Text>
           <View style={layout.row}>
-            <Button label="Отмена" variant="secondary" onPress={() => setPicking(false)} />
-            <Button label="Без точки" variant="secondary" onPress={() => onAdd()} />
+            {!placeToLocate && <Button label="Отмена" variant="secondary" onPress={() => setCreating(false)} />}
             <Button label="Выбрать точку" onPress={() => map.current?.pick()} disabled={!mapReady} />
           </View>
         </View>

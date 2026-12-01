@@ -2,14 +2,14 @@ import { randomUUID } from 'expo-crypto';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Button, ErrorText, Field, layout, Page } from '../components/ui';
-import { isVisitDate, parsePrice, priceInput, today, type Check, type CheckItem } from '../domain/places';
+import { isVisitDate, parsePrice, parseQuantity, priceInput, today, type Check, type CheckItem } from '../domain/places';
 import { saveCheck } from '../storage/placesRepository';
 import { FormError, useSave } from './useSave';
 
-type DraftItem = Omit<CheckItem, 'priceKopecks'> & { price: string };
+type DraftItem = Omit<CheckItem, 'priceKopecks' | 'quantity'> & { price: string; quantity: string };
 
 function newItem(): DraftItem {
-  return { id: randomUUID(), name: '', price: '', rating: null };
+  return { id: randomUUID(), name: '', price: '', quantity: '1', rating: null };
 }
 
 export default function CheckFormScreen({ placeId, check, onSaved }: {
@@ -21,6 +21,7 @@ export default function CheckFormScreen({ placeId, check, onSaved }: {
   const [comment, setComment] = useState(check?.comment ?? '');
   const [items, setItems] = useState<DraftItem[]>(() => check?.items.map((item) => ({
     id: item.id, name: item.name, rating: item.rating, price: priceInput(item.priceKopecks),
+    quantity: String(item.quantity),
   })) ?? [newItem()]);
   const { busy, error, save } = useSave();
 
@@ -37,7 +38,10 @@ export default function CheckFormScreen({ placeId, check, onSaved }: {
         const name = item.name.trim();
         if (!name) throw new FormError(`Введи название позиции ${index + 1}.`);
         try {
-          return { id: item.id, name, priceKopecks: parsePrice(item.price), rating: item.rating };
+          return {
+            id: item.id, name, priceKopecks: parsePrice(item.price),
+            quantity: parseQuantity(item.quantity), rating: item.rating,
+          };
         } catch (failure) {
           throw new FormError(`Позиция ${index + 1}. ${(failure as Error).message}`);
         }
@@ -57,8 +61,10 @@ export default function CheckFormScreen({ placeId, check, onSaved }: {
         <View key={item.id} style={layout.card}>
           <Field label="Название позиции" value={item.name} maxLength={200}
             onChangeText={(name) => updateItem(item.id, { name })} editable={!busy} />
-          <Field label="Цена, ₽" value={item.price} keyboardType="decimal-pad"
+          <Field label="Цена за единицу, ₽" value={item.price} keyboardType="decimal-pad"
             onChangeText={(price) => updateItem(item.id, { price })} editable={!busy} />
+          <Field label="Количество" value={item.quantity} keyboardType="number-pad"
+            onChangeText={(quantity) => updateItem(item.id, { quantity })} editable={!busy} />
           <Text style={layout.muted}>Оценка</Text>
           <View style={layout.row}>
             {[1, 2, 3, 4, 5, null].map((rating) => (

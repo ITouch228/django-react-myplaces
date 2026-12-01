@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
 import { hasCoordinates } from '../components/PlacesMap';
 import { Button, colors, ErrorText, layout, Page } from '../components/ui';
-import { formatPrice, type Check, type PlaceSummary } from '../domain/places';
+import { formatPrice, lineTotal, type Check, type PlaceSummary } from '../domain/places';
 import { deleteCheck, deletePlace, listChecks } from '../storage/placesRepository';
 import { useRead } from './useRead';
 import { useSave } from './useSave';
@@ -58,7 +58,8 @@ export default function PlaceScreen({ place, onEdit, onCheck, onDeleted, onShowM
         </View>
         <View style={layout.row}>
           {hasCoordinates(place) && <Button label="На карте" variant="secondary" onPress={onShowMap} />}
-          <Button label="Редактировать" variant="secondary" onPress={onEdit} disabled={busy} />
+          <Button label={hasCoordinates(place) ? 'Редактировать' : 'Указать точку'}
+            variant="secondary" onPress={onEdit} disabled={busy} />
         </View>
       </View>
       {error && <ErrorText message={error} />}
@@ -75,7 +76,7 @@ export default function PlaceScreen({ place, onEdit, onCheck, onDeleted, onShowM
       {!checks && !failed && <ActivityIndicator color={colors.accent} />}
       {checks?.length === 0 && <Text style={layout.muted}>У этого места пока нет чеков.</Text>}
       {checks?.map((check) => {
-        const total = check.items.reduce((sum, item) => sum + item.priceKopecks, 0);
+        const total = check.items.reduce((sum, item) => sum + lineTotal(item), BigInt(0));
         return (
           <View key={check.id} style={layout.card}>
             <View style={styles.checksHeader}>
@@ -86,6 +87,7 @@ export default function PlaceScreen({ place, onEdit, onCheck, onDeleted, onShowM
             {check.items.map((item) => (
               <Text key={item.id} style={layout.text}>
                 {item.name}{'  ·  '}{formatPrice(item.priceKopecks)}
+                {item.quantity > 1 && ` × ${item.quantity} = ${formatPrice(lineTotal(item))}`}
                 {item.rating !== null && `  ·  ${item.rating} из 5`}
               </Text>
             ))}

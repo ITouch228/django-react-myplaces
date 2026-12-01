@@ -11,9 +11,10 @@ import PlaceScreen from './src/screens/PlaceScreen';
 import PlacesScreen from './src/screens/PlacesScreen';
 
 type Route =
-  | { screen: 'places' }
+  | { screen: 'places'; placeToLocate?: PlaceSummary }
   | { screen: 'place'; place: PlaceSummary }
-  | { screen: 'placeForm'; place?: PlaceSummary; coordinates?: Coordinates }
+  | { screen: 'placeForm'; place?: never; coordinates: Coordinates }
+  | { screen: 'placeForm'; place: PlaceSummary; coordinates?: Coordinates }
   | { screen: 'checkForm'; place: PlaceSummary; check?: Check };
 
 export default function App() {
@@ -24,7 +25,11 @@ export default function App() {
   const viewport = useRef<MapViewport>(undefined);
 
   const back = useCallback(() => {
-    if (route.screen === 'places') return false;
+    if (route.screen === 'places') {
+      if (!route.placeToLocate) return false;
+      setRoute({ screen: 'place', place: route.placeToLocate });
+      return true;
+    }
     if ((route.screen === 'placeForm' || route.screen === 'checkForm') && route.place) {
       setRoute({ screen: 'place', place: route.place });
     } else {
@@ -47,7 +52,7 @@ export default function App() {
       <SafeAreaView style={styles.safeArea}>
         <StatusBar barStyle="dark-content" />
         <View style={styles.header}>
-          {route.screen !== 'places' && <Button label="Назад" variant="secondary" onPress={back} />}
+          {(route.screen !== 'places' || route.placeToLocate) && <Button label="Назад" variant="secondary" onPress={back} />}
           <View style={styles.brandMark}><Text style={styles.brandIcon}>⌖</Text></View>
           <Text style={styles.brand}>MyPlaces</Text>
         </View>
@@ -57,12 +62,25 @@ export default function App() {
               <PlacesScreen query={query} onQuery={setQuery} reducedMotion={reducedMotion}
                 selectedId={selectedId} onSelect={setSelectedId}
                 initialViewport={viewport.current} onViewport={(position) => { viewport.current = position; }}
-                onAdd={(coordinates) => setRoute({ screen: 'placeForm', coordinates })}
+                placeToLocate={route.placeToLocate}
+                onPointSelected={(coordinates) => {
+                  const place = route.placeToLocate;
+                  setRoute(place ? { screen: 'placeForm', place, coordinates } : { screen: 'placeForm', coordinates });
+                }}
                 onOpen={(place) => setRoute({ screen: 'place', place })}
                 onCheck={(place) => setRoute({ screen: 'checkForm', place })} />
             )}
             {route.screen === 'place' && (
-              <PlaceScreen place={route.place} onEdit={() => setRoute({ screen: 'placeForm', place: route.place })}
+              <PlaceScreen place={route.place}
+                onEdit={() => {
+                  const { place } = route;
+                  if (hasCoordinates(place)) {
+                    setRoute({ screen: 'placeForm', place });
+                  } else {
+                    setSelectedId(null);
+                    setRoute({ screen: 'places', placeToLocate: place });
+                  }
+                }}
                 onCheck={(check) => setRoute({ screen: 'checkForm', place: route.place, check })}
                 onShowMap={() => {
                   const { place } = route;

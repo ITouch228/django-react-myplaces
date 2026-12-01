@@ -31,3 +31,23 @@ export const initialSchema = `
   );
   CREATE INDEX check_items_by_check ON check_items(check_id, position);
 `;
+
+
+export const migrateToVersion2 = `
+  ALTER TABLE check_items ADD COLUMN quantity INTEGER NOT NULL DEFAULT 1
+    CHECK (typeof(quantity) = 'integer' AND quantity BETWEEN 1 AND 100000);
+
+  CREATE TRIGGER places_require_point_on_insert
+  BEFORE INSERT ON places
+  WHEN NEW.latitude IS NULL OR NEW.longitude IS NULL
+  BEGIN
+    SELECT RAISE(ABORT, 'Place coordinates are required');
+  END;
+
+  CREATE TRIGGER places_require_point_on_update
+  BEFORE UPDATE OF latitude, longitude ON places
+  WHEN NEW.latitude IS NULL OR NEW.longitude IS NULL
+  BEGIN
+    SELECT RAISE(ABORT, 'Place coordinates are required');
+  END;
+`;
